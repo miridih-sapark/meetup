@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>어디서 볼까</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Black+Han+Sans&display=swap">
+<style>
+/* Layout: one narrow column like a station sign board — inputs on top, two ranked boards below (side by side on wide screens) */
+:root{
+  --bg:#f3f4f1; --surface:#ffffff; --fg:#17202e; --muted:#5d6675; --line:#d9ddd6;
+  --sign:#1c2b45; --sign-fg:#f5f6f2; --accent:#f2b705; --warn:#c2410c; --bar:#1c2b45;
+  --display:"Black Han Sans","IBM Plex Sans KR",system-ui,sans-serif;
+  --body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11161f; --surface:#19202c; --fg:#e8ebef; --muted:#9aa3b2; --line:#2c3545;
+  --sign:#0a0f18; --sign-fg:#f5f6f2; --accent:#f5c22b; --warn:#fb923c; --bar:#f5c22b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161f; --surface:#19202c; --fg:#e8ebef; --muted:#9aa3b2; --line:#2c3545;
+  --sign:#0a0f18; --sign-fg:#f5f6f2; --accent:#f5c22b; --warn:#fb923c; --bar:#f5c22b; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+.wrap{max-width:980px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header.sign{background:var(--sign);color:var(--sign-fg);border-radius:10px;padding:18px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+header.sign h1{font-family:var(--display);font-weight:400;font-size:clamp(26px,6vw,36px);margin:0;letter-spacing:.01em}
+header.sign p{margin:0;color:#c9cfda;font-size:14px;flex:1 1 260px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:3px solid var(--accent);background:var(--sign);vertical-align:-1px;margin-right:6px}
+section.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+h2{font-size:16px;margin:0 0 4px;font-weight:700}
+.sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.friends{display:flex;flex-direction:column;gap:10px}
+.friend{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:start}
+.friend input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.friend input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.friend .err{grid-column:2/3;color:var(--warn);font-size:12px;margin-top:-4px}
+.friend .lines{display:flex;gap:3px;margin-top:5px;flex-wrap:wrap;min-height:4px}
+button{font:inherit;cursor:pointer;border-radius:8px}
+.rm{border:1px solid var(--line);background:transparent;color:var(--muted);width:42px;height:42px;font-size:18px}
+.rm:hover{color:var(--warn);border-color:var(--warn)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.add{border:1px dashed var(--muted);background:transparent;color:var(--fg);padding:9px 14px}
+.go{border:0;background:var(--accent);color:#1a1300;font-weight:700;padding:10px 20px}
+.toggle{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13px;margin-left:auto}
+.toggle input{accent-color:var(--sign)}
+.example{font-size:12px;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.board{min-width:0}
+.board ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.cand{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface)}
+.cand.top{border-color:var(--sign);box-shadow:inset 0 0 0 1px var(--sign)}
+.cand .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rank{font-family:var(--display);font-size:18px;width:26px;color:var(--muted)}
+.top .rank{color:var(--fg)}
+.name{font-weight:700;font-size:17px}
+.stat{margin-left:auto;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat b{color:var(--fg)}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;color:#fff;font-size:11px;font-weight:700;line-height:1}
+.bars{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+.bar{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums}
+.bar .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.bar .track{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar .fill{display:block;height:100%;background:var(--bar);border-radius:4px}
+.bar .track{display:block}
+.bar .max .fill{background:var(--warn)}
+.bar .t{text-align:right}
+.linkrow{display:flex;gap:8px}
+.linkrow input{flex:1;min-width:0;font:inherit;font-size:13px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--muted)}
+.copy{border:0;background:var(--sign);color:var(--sign-fg);padding:9px 16px;white-space:nowrap}
+.status{margin:8px 0 0;font-size:13px;color:var(--muted);min-height:1em}
+.status.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;margin-right:6px}
+.status.bad{color:var(--warn)}
+.hint{font-size:12px;color:var(--muted);flex:1 1 240px}
+.empty{color:var(--muted);font-size:14px;padding:12px 0}
+footer{color:var(--muted);font-size:12px}
+@media (max-width:520px){.friend{grid-template-columns:minmax(0,1fr) auto}.friend .st{grid-column:1/2}.friend .nm{grid-column:1/3}.friend .rm{grid-row:2;grid-column:2}.friend .err{grid-column:1/2}.toggle{margin-left:0}}
+</style>
+
+<div class="wrap">
+  <header class="sign">
+    <h1><span class="dot"></span>어디서 볼까</h1>
+    <p>각자 출발하는 지하철역을 넣으면, 다 같이 만나기 좋은 역을 골라줘요.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="h-friends">
+    <h2 id="h-friends">누가 어디서 출발해요? <span class="example" id="exampleTag">예시 입력</span></h2>
+    <p class="sub">역 이름을 입력하면 목록에서 고를 수 있어요. 서울·수도권 주요 노선 기준이에요.</p>
+    <div class="friends" id="friends"></div>
+    <div class="row">
+      <button class="add" id="addBtn" type="button">+ 친구 추가</button>
+      <button class="go" id="goBtn" type="button">만날 역 찾기</button>
+      <label class="toggle"><input type="checkbox" id="hubOnly" checked> 놀 곳 많은 역만 보기</label>
+    </div>
+  </section>
+
+  <section class="panel share" aria-labelledby="h-share">
+    <h2 id="h-share">친구들한테 보내기</h2>
+    <p class="sub" id="shareHelp">지금 목록이 담긴 링크예요. 친구가 열어서 자기 출발역을 추가한 뒤, 새 링크를 복사해 단톡방에 다시 올리면 돼요.</p>
+    <div class="linkrow">
+      <input id="shareUrl" readonly aria-label="공유 링크">
+      <button class="copy" id="copyBtn" type="button">링크 복사</button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+    <div class="row" id="roomRow" hidden>
+      <button class="add" id="roomBtn" type="button">실시간 모임으로 바꾸기</button>
+      <span class="hint">링크를 주고받지 않아도 각자 넣은 역이 바로 합쳐져요. claude.ai에 로그인했고 이 페이지에 입력 권한이 있는 사람만 쓸 수 있어요.</span>
+    </div>
+  </section>
+
+  <div class="boards" id="boards">
+    <section class="board panel" aria-labelledby="h-fair">
+      <h2 id="h-fair">공평한 곳</h2>
+      <p class="sub">제일 멀리 오는 친구의 시간이 가장 짧은 역</p>
+      <ol id="fair"></ol>
+    </section>
+    <section class="board panel" aria-labelledby="h-fast">
+      <h2 id="h-fast">다 합쳐 빠른 곳</h2>
+      <p class="sub">모두의 이동시간을 더한 값이 가장 적은 역</p>
+      <ol id="fast"></ol>
+    </section>
+  </div>
+
+  <footer>이동시간은 역 사이 평균 시간과 환승 5분으로 계산한 추정치예요. 급행, 배차 대기, 실제 환승 거리는 반영하지 않아요.</footer>
+</div>
+
+<datalist id="stations"></datalist>
+
+<script>
+const TRANSFER = 5;
+const LINES = [
+ {id:"1",name:"1호선",color:"#0052A4",t:2.5,seqs:[
+  "의정부 회룡 망월사 도봉산 도봉 방학 창동 녹천 월계 광운대 석계 신이문 외대앞 회기 청량리 제기동 신설동 동묘앞 동대문 종로5가 종로3가 종각 시청 서울역 남영 용산 노량진 대방 신길 영등포 신도림 구로",
+  "구로 구일 개봉 오류동 온수 역곡 소사 부천 중동 송내 부개 부평 백운 동암 간석 주안 도화 제물포 도원 동인천 인천",
+  "구로 가산디지털단지 독산 금천구청 석수 관악 안양 명학 금정 군포 당정 의왕 성균관대 화서 수원"]},
+ {id:"2",name:"2호선",color:"#00A84D",t:2,loop:true,seqs:[
+  "시청 을지로입구 을지로3가 을지로4가 동대문역사문화공원 신당 상왕십리 왕십리 한양대 뚝섬 성수 건대입구 구의 강변 잠실나루 잠실 잠실새내 종합운동장 삼성 선릉 역삼 강남 교대 서초 방배 사당 낙성대 서울대입구 봉천 신림 신대방 구로디지털단지 대림 신도림 문래 영등포구청 당산 합정 홍대입구 신촌 이대 아현 충정로 시청",
+  "성수 용답 신답 용두 신설동",
+  "신도림 도림천 양천구청 신정네거리 까치산"]},
+ {id:"3",name:"3호선",color:"#EF7C1C",t:2.2,seqs:[
+  "대화 주엽 정발산 마두 백석 대곡 화정 원당 원흥 삼송 지축 구파발 연신내 불광 녹번 홍제 무악재 독립문 경복궁 안국 종로3가 을지로3가 충무로 동대입구 약수 금호 옥수 압구정 신사 잠원 고속터미널 교대 남부터미널 양재 매봉 도곡 대치 학여울 대청 일원 수서 가락시장 경찰병원 오금"]},
+ {id:"4",name:"4호선",color:"#00A5DE",t:2.2,seqs:[
+  "진접 오남 별내별가람 불암산 상계 노원 창동 쌍문 수유 미아 미아사거리 길음 성신여대입구 한성대입구 혜화 동대문 동대문역사문화공원 충무로 명동 회현 서울역 숙대입구 삼각지 신용산 이촌 동작 이수 사당 남태령 선바위 경마공원 대공원 과천 정부과천청사 인덕원 평촌 범계 금정"]},
+ {id:"5",name:"5호선",color:"#996CAC",t:2,seqs:[
+  "방화 개화산 김포공항 송정 마곡 발산 우장산 화곡 까치산 신정 목동 오목교 양평 영등포구청 영등포시장 신길 여의도 여의나루 마포 공덕 애오개 충정로 서대문 광화문 종로3가 을지로4가 동대문역사문화공원 청구 신금호 행당 왕십리 마장 답십리 장한평 군자 아차산 광나루 천호 강동 길동 굽은다리 명일 고덕 상일동 강일 미사 하남풍산 하남시청 하남검단산",
+  "강동 둔촌동 올림픽공원 방이 오금 개롱 거여 마천"]},
+ {id:"6",name:"6호선",color:"#CD7C2F",t:1.9,seqs:[
+  "응암 역촌 불광 독바위 연신내 구산 응암",
+  "응암 새절 증산 디지털미디어시티 월드컵경기장 마포구청 망원 합정 상수 광흥창 대흥 공덕 효창공원앞 삼각지 녹사평 이태원 한강진 버티고개 약수 청구 신당 동묘앞 창신 보문 안암 고려대 월곡 상월곡 돌곶이 석계 태릉입구 화랑대 봉화산 신내"]},
+ {id:"7",name:"7호선",color:"#747F00",t:2,seqs:[
+  "장암 도봉산 수락산 마들 노원 중계 하계 공릉 태릉입구 먹골 중화 상봉 면목 사가정 용마산 중곡 군자 어린이대공원 건대입구 뚝섬유원지 청담 강남구청 학동 논현 반포 고속터미널 내방 이수 남성 숭실대입구 상도 장승배기 신대방삼거리 보라매 신풍 대림 남구로 가산디지털단지 철산 광명사거리 천왕 온수 까치울 부천종합운동장 춘의 신중동 부천시청 상동 삼산체육관 굴포천 부평구청 산곡 석남"]},
+ {id:"8",name:"8호선",color:"#E6186C",t:2,seqs:[
+  "별내 다산 동구릉 구리 장자호수공원 암사역사공원 암사 천호 강동구청 몽촌토성 잠실 석촌 송파 가락시장 문정 장지 복정 남위례 산성 남한산성입구 단대오거리 신흥 수진 모란"]},
+ {id:"9",name:"9호선",color:"#BDB092",t:1.8,seqs:[
+  "개화 김포공항 공항시장 신방화 마곡나루 양천향교 가양 증미 등촌 염창 신목동 선유도 당산 국회의사당 여의도 샛강 노량진 노들 흑석 동작 구반포 신반포 고속터미널 사평 신논현 언주 선정릉 삼성중앙 봉은사 종합운동장 삼전 석촌고분 석촌 송파나루 한성백제 올림픽공원 둔촌오륜 중앙보훈병원"]},
+ {id:"신",name:"신분당선",color:"#D4003B",t:3.2,seqs:[
+  "신사 논현 신논현 강남 양재 양재시민의숲 청계산입구 판교 정자 미금 동천 수지구청 성복 상현 광교중앙 광교"]},
+ {id:"수",name:"수인분당선",color:"#F5A200",t:2.3,seqs:[
+  "청량리 왕십리 서울숲 압구정로데오 강남구청 선정릉 선릉 한티 도곡 구룡 개포동 대모산입구 수서 복정 가천대 태평 모란 야탑 이매 서현 수내 정자 미금 오리 죽전 보정 구성 신갈 기흥 상갈 청명 영통 망포 매탄권선 수원시청 매교 수원"]},
+ {id:"경",name:"경의중앙선",color:"#77C4A3",t:3,seqs:[
+  "일산 풍산 백마 곡산 대곡 능곡 행신 강매 한국항공대 수색 디지털미디어시티 가좌 홍대입구 서강대 공덕 효창공원앞 용산 이촌 서빙고 한남 옥수 응봉 왕십리 청량리 회기 중랑 상봉 망우 양원 구리 도농 양정 덕소"]},
+ {id:"공",name:"공항철도",color:"#0090D2",t:4.5,seqs:[
+  "서울역 공덕 홍대입구 디지털미디어시티 마곡나루 김포공항 계양 검암 청라국제도시 영종 운서 공항화물청사 인천공항1터미널 인천공항2터미널"]},
+ {id:"림",name:"신림선",color:"#6789CA",t:1.6,seqs:[
+  "샛강 대방 서울지방병무청 보라매 보라매공원 보라매병원 당곡 신림 서원 서울대벤처타운 관악산"]},
+ {id:"우",name:"우이신설선",color:"#B0CE18",t:1.6,seqs:[
+  "북한산우이 솔밭공원 4.19민주묘지 가오리 화계 삼양 삼양사거리 솔샘 북한산보국문 정릉 성신여대입구 보문 신설동"]},
+];
+
+// 약속 장소로 많이 쓰는 역 (놀 곳 많은 역만 보기)
+const HUBS = new Set(("강남 신논현 역삼 선릉 삼성 잠실 잠실새내 석촌 송파 건대입구 성수 뚝섬 서울숲 왕십리 홍대입구 합정 상수 망원 신촌 이대 여의도 영등포 신도림 문래 당산 서울역 시청 종각 종로3가 을지로3가 을지로입구 명동 충무로 동대문역사문화공원 혜화 성신여대입구 안국 경복궁 광화문 이태원 한강진 녹사평 삼각지 용산 신용산 공덕 압구정 압구정로데오 신사 청담 강남구청 학동 논현 고속터미널 교대 양재 사당 이수 서울대입구 신림 구로디지털단지 가산디지털단지 노원 수유 미아사거리 청량리 회기 천호 노량진 판교 정자 서현 수원 부평 디지털미디어시티 마곡나루 발산 연신내 김포공항 목동 오목교 까치산 범계 인덕원 야탑 모란 부천 상봉 군자 고려대 안암").split(" "));
+
+// ---- 그래프 만들기: 노드 = "역|노선" ----
+const adj = new Map();           // node -> [[node, cost]]
+const stationLines = new Map();  // 역 -> [노선 id]
+const lineById = Object.fromEntries(LINES.map(l=>[l.id,l]));
+function addEdge(a,b,w){ (adj.get(a)||adj.set(a,[]).get(a)).push([b,w]); (adj.get(b)||adj.set(b,[]).get(b)).push([a,w]); }
+for(const L of LINES){
+  for(const s of L.seqs){
+    const arr=s.split(" ");
+    arr.forEach(st=>{ const ls=stationLines.get(st)||[]; if(!ls.includes(L.id)) ls.push(L.id); stationLines.set(st,ls); if(!adj.has(st+"|"+L.id)) adj.set(st+"|"+L.id,[]); });
+    for(let i=0;i<arr.length-1;i++) addEdge(arr[i]+"|"+L.id, arr[i+1]+"|"+L.id, L.t);
+  }
+}
+for(const [st,ls] of stationLines) for(let i=0;i<ls.length;i++) for(let j=i+1;j<ls.length;j++) addEdge(st+"|"+ls[i], st+"|"+ls[j], TRANSFER);
+const ALL = [...stationLines.keys()].sort((a,b)=>a.localeCompare(b,"ko"));
+
+// 출발역 하나에서 모든 역까지 최단시간 (다익스트라)
+const cache = new Map();
+function travelFrom(src){
+  if(cache.has(src)) return cache.get(src);
+  const dist=new Map(), heap=[];
+  const push=(n,d)=>{heap.push([d,n]);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}};
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
+  for(const l of stationLines.get(src)){const n=src+"|"+l;dist.set(n,0);push(n,0);}
+  while(heap.length){const [d,n]=pop(); if(d>dist.get(n))continue; for(const [m,w] of adj.get(n)){const nd=d+w; if(nd<(dist.get(m)??Infinity)){dist.set(m,nd);push(m,nd);}}}
+  const byStation=new Map();
+  for(const [n,d] of dist){const st=n.split("|")[0]; if(d<(byStation.get(st)??Infinity)) byStation.set(st,d);}
+  cache.set(src,byStation); return byStation;
+}
+
+// ---- 화면 ----
+// claude.ai 안에서는 아티팩트 주소, 다른 곳에 올리면 그 페이지 자기 주소로 공유 링크를 만든다
+const ARTIFACT_URL=(/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname))
+  ? location.origin+location.pathname
+  : "https://claude.ai/artifact/Er3N3NjQtAnjR8eJriFDBv";
+const $=id=>document.getElementById(id);
+$("stations").innerHTML=ALL.map(s=>`<option value="${s}">`).join("");
+const EXAMPLE=[{name:"민지",st:"노원"},{name:"준호",st:"사당"},{name:"서연",st:"홍대입구"}];
+let friends=[], isExample=false, mode="local", roomCode=null, db=null, unsub=null, pendingRender=false, focusId=null, loadTimer=null;
+
+// 링크 방식: 이름·역을 UTF-8 16진수로 링크 #p-... 에 담는다 (로그인 없이 누구나)
+const enc=new TextEncoder(), dec=new TextDecoder();
+const hex=s=>[...enc.encode(s||"")].map(b=>b.toString(16).padStart(2,"0")).join("");
+const unhex=h=>{try{return dec.decode(new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16))));}catch(e){return "";}};
+function encodeList(list){return "p-"+list.filter(f=>stationLines.has(norm(f.st))).map(f=>hex(f.name)+"x"+hex(norm(f.st))).join("-");}
+function decodeList(h){return h.slice(2).split("-").filter(Boolean).map(p=>{const [n,s]=p.split("x");return{name:unhex(n),st:unhex(s||"")};}).filter(f=>f.st);}
+
+function save(){
+  if(mode!=="local") return;
+  try{localStorage.setItem("meetup-friends",JSON.stringify(friends.map(({name,st})=>({name,st}))));}catch(e){}
+  try{history.replaceState(null,"","#"+encodeList(friends));}catch(e){}
+  updateShare();
+}
+function updateShare(){
+  const code=mode==="room"?roomCode:encodeList(friends);
+  $("shareUrl").value=ARTIFACT_URL+"#"+code;
+  $("shareHelp").textContent=mode==="room"
+    ?"실시간 모임이에요. 이 링크를 받은 친구가 '+ 친구 추가'로 자기 이름과 출발역을 넣으면 모두의 화면에 바로 반영돼요."
+    :"지금 목록이 담긴 링크예요. 친구가 열어서 자기 출발역을 추가한 뒤, 새 링크를 복사해 단톡방에 다시 올리면 돼요.";
+  $("roomRow").hidden=!(db&&mode==="local");
+}
+function setStatus(text,cls=""){const s=$("status");s.textContent=text;s.className="status "+cls;}
+
+function norm(s){s=(s||"").trim().replace(/\s+/g,""); if(!stationLines.has(s)&&s.endsWith("역")) s=s.slice(0,-1); return s;}
+const chips=st=>(stationLines.get(st)||[]).map(id=>{const L=lineById[id];return `<span class="chip" style="background:${L.color}" title="${L.name}">${L.id}</span>`}).join("");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function renderFriends(){
+  pendingRender=false;
+  $("exampleTag").hidden=!isExample;
+  $("friends").innerHTML=friends.length?friends.map((f,i)=>{
+    const st=norm(f.st), bad=f.st&&!stationLines.has(st);
+    return `<div class="friend">
+      <input class="nm" id="nm${i}" data-i="${i}" data-k="name" value="${esc(f.name)}" placeholder="이름" aria-label="친구 ${i+1} 이름">
+      <div class="st"><input id="st${i}" data-i="${i}" data-k="st" list="stations" value="${esc(f.st)}" placeholder="출발역 (예: 강남)" aria-label="친구 ${i+1} 출발역" autocomplete="off">
+        <div class="lines">${bad?"":chips(st)}</div></div>
+      <button class="rm" type="button" data-rm="${i}" aria-label="친구 ${i+1} 빼기">×</button>
+      ${bad?`<div class="err">'${esc(f.st)}' 역을 찾지 못했어요. 목록에서 골라주세요.</div>`:""}
+    </div>`}).join(""):`<p class="empty">아직 아무도 없어요. '+ 친구 추가'를 눌러 내 이름과 출발역을 넣어주세요.</p>`;
+  if(focusId){const i=friends.findIndex(f=>f.id===focusId); if(i>=0){focusId=null; $("nm"+i).select(); $("nm"+i).focus();}}
+}
+
+// 실시간 모임: 한 번에 한 문서씩 저장
+const chains={};
+function writeDoc(f){
+  const ref=db.doc(`rooms/${roomCode}/people/${f.id}`);
+  chains[f.id]=(chains[f.id]||Promise.resolve()).then(()=>ref.set({name:f.name||"",st:f.st||"",c:f.c||Date.now()}))
+    .catch(()=>setStatus("저장하지 못했어요. 이 페이지에 입력 권한이 있는지 공유한 사람에게 확인해 주세요.","bad"));
+}
+
+$("friends").addEventListener("input",e=>{const t=e.target;if(!t.dataset.k)return;friends[t.dataset.i][t.dataset.k]=t.value;
+  if(isExample){isExample=false;$("exampleTag").hidden=true;}
+  if(t.dataset.k==="st"){const st=norm(t.value);t.parentElement.querySelector(".lines").innerHTML=stationLines.has(st)?chips(st):"";}});
+$("friends").addEventListener("change",e=>{const t=e.target;if(!t.dataset.k)return;
+  if(mode==="room") writeDoc(friends[t.dataset.i]); else save();
+  if(t.dataset.k==="st"){renderFriends();compute();}});
+$("friends").addEventListener("focusout",()=>setTimeout(()=>{if(pendingRender&&!$("friends").contains(document.activeElement)){renderFriends();compute();}},0));
+$("friends").addEventListener("click",e=>{const i=e.target.dataset.rm;if(i===undefined)return;
+  if(mode==="room"){const f=friends[+i]; db.doc(`rooms/${roomCode}/people/${f.id}`).delete().catch(()=>setStatus("지우지 못했어요. 입력 권한을 확인해 주세요.","bad")); return;}
+  friends.splice(+i,1);isExample=false;save();renderFriends();compute();});
+$("addBtn").onclick=()=>{
+  if(mode==="room"){const ref=db.collection(`rooms/${roomCode}/people`).doc(); focusId=ref.id;
+    ref.set({name:"",st:"",c:Date.now()}).catch(()=>setStatus("추가하지 못했어요. 입력 권한을 확인해 주세요.","bad")); return;}
+  friends.push({name:`친구${friends.length+1}`,st:""});isExample=false;save();renderFriends();$("nm"+(friends.length-1)).select();$("nm"+(friends.length-1)).focus();};
+$("goBtn").onclick=()=>{renderFriends();compute();$("boards").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});};
+$("hubOnly").onchange=compute;
+$("copyBtn").onclick=()=>{const url=$("shareUrl").value;
+  const fallback=()=>{$("shareUrl").select();setStatus("링크를 선택해 뒀어요. 복사해서 보내주세요.",mode==="room"?"live":"");};
+  try{navigator.clipboard.writeText(url).then(()=>{$("copyBtn").textContent="복사됨";setTimeout(()=>$("copyBtn").textContent="링크 복사",1500);},fallback);}catch(e){fallback();}};
+$("roomBtn").onclick=async()=>{
+  if(!db) return;
+  const code="m-"+Math.random().toString(36).slice(2,8);
+  $("roomBtn").disabled=true;
+  try{
+    const col=db.collection(`rooms/${code}/people`); let c=Date.now();
+    for(const f of friends.filter(f=>!isExample&&stationLines.has(norm(f.st)))) await col.doc().set({name:f.name||"",st:norm(f.st),c:c++});
+    location.hash=code;
+  }catch(e){setStatus("모임을 만들지 못했어요. 이 페이지에 입력 권한이 있어야 해요.","bad");}
+  $("roomBtn").disabled=false;
+};
+
+function openRoom(code){
+  if(unsub){unsub();unsub=null;}
+  mode="room"; roomCode=code; isExample=false; friends=[]; renderFriends(); compute(); updateShare();
+  setStatus("모임 목록을 불러오는 중이에요…");
+  clearTimeout(loadTimer);
+  loadTimer=setTimeout(()=>setStatus("모임 목록에 아직 연결하지 못했어요. 인터넷 연결을 확인해 주세요.","bad"),10000);
+  unsub=db.collection(`rooms/${code}/people`).onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(loadTimer);}
+    friends=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.c||0)-(b.c||0));
+    setStatus(`실시간 모임 · ${friends.length}명 입력됨`,"live");
+    if($("friends").contains(document.activeElement)&&!focusId) pendingRender=true; else renderFriends();
+    compute();
+  },()=>{clearTimeout(loadTimer);setStatus("모임 목록을 볼 수 없어요. claude.ai에 로그인했는지, 이 페이지가 공유됐는지 확인해 주세요.","bad");});
+}
+function openLocal(list){
+  if(unsub){unsub();unsub=null;}
+  mode="local"; roomCode=null; clearTimeout(loadTimer);
+  if(list){friends=list;isExample=false;}
+  else{friends=null;try{const s=JSON.parse(localStorage.getItem("meetup-friends")||"null");if(Array.isArray(s)&&s.length)friends=s;}catch(e){}
+    isExample=!friends; if(!friends) friends=EXAMPLE.map(f=>({...f}));}
+  setStatus(""); renderFriends(); compute(); updateShare();
+}
+let dbAsked=null;
+function getDb(){return dbAsked||(dbAsked=Promise.resolve(window.claude?.use?.("db")).then(d=>(db=d||null)).catch(()=>null));}
+async function route(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  if(h.startsWith("m-")){
+    await getDb();
+    if(db){openRoom(h);return;}
+    openLocal(null);
+    setStatus("이 실시간 모임은 claude.ai에 로그인하고 초대받은 사람만 볼 수 있어요. 대신 아래 링크 방식으로 써 보세요.","bad");
+    return;
+  }
+  openLocal(h.startsWith("p-")?decodeList(h):null);
+}
+window.addEventListener("hashchange",route);
+route();
+getDb().then(()=>updateShare());
+
+function compute(){
+  const valid=friends.map(f=>({name:f.name||"친구",st:norm(f.st)})).filter(f=>stationLines.has(f.st));
+  if(valid.length<2){const msg=`<li class="empty">출발역을 2곳 이상 넣어주세요.</li>`;$("fair").innerHTML=msg;$("fast").innerHTML=msg;return;}
+  const maps=valid.map(f=>travelFrom(f.st));
+  const pool=$("hubOnly").checked?ALL.filter(s=>HUBS.has(s)):ALL;
+  const rows=pool.map(st=>{const ts=maps.map(m=>Math.round(m.get(st)??Infinity));return{st,ts,max:Math.max(...ts),sum:ts.reduce((a,b)=>a+b,0)};}).filter(r=>isFinite(r.max));
+  const fair=[...rows].sort((a,b)=>a.max-b.max||a.sum-b.sum).slice(0,5);
+  const fast=[...rows].sort((a,b)=>a.sum-b.sum||a.max-b.max).slice(0,5);
+  $("fair").innerHTML=fair.map((r,i)=>card(r,i,valid,"max")).join("");
+  $("fast").innerHTML=fast.map((r,i)=>card(r,i,valid,"sum")).join("");
+}
+function card(r,i,valid,mode){
+  const scale=Math.max(r.max,1);
+  const stat=mode==="max"?`최대 <b>${r.max}분</b> · 평균 ${Math.round(r.sum/r.ts.length)}분`:`합계 <b>${r.sum}분</b> · 최대 ${r.max}분`;
+  return `<li class="cand ${i===0?"top":""}"><div class="hd"><span class="rank">${i+1}</span><span class="name">${r.st}</span>${chips(r.st)}<span class="stat">${stat}</span></div>
+   <div class="bars">${valid.map((f,k)=>`<div class="bar"><span class="who" title="${esc(f.name)} · ${f.st}">${esc(f.name)}</span><span class="track ${r.ts[k]===r.max&&r.ts.length>1?"max":""}"><span class="fill" style="width:${Math.max(4,r.ts[k]/scale*100)}%"></span></span><span class="t">${r.ts[k]}분</span></div>`).join("")}</div></li>`;
+}
+</script>
+
+</body>
+</html>
